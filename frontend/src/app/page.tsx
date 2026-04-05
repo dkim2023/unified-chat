@@ -30,6 +30,25 @@ export default function Dashboard() {
   
   const socketRef = useRef<Socket | null>(null);
 
+  // Load persisted messages from localStorage on mount
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('unified-messages');
+      if (saved) {
+        try {
+          setMessages(JSON.parse(saved));
+        } catch (e) {}
+      }
+    }
+  }, []);
+
+  // Save messages to localStorage whenever they change
+  useEffect(() => {
+    if (typeof window !== 'undefined' && messages.length > 0) {
+      localStorage.setItem('unified-messages', JSON.stringify(messages));
+    }
+  }, [messages]);
+
   useEffect(() => {
     // Connect to the Node.js backend using environment variable or fallback to IP
     const currentHost = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
@@ -89,7 +108,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="flex h-screen bg-[#0E1117] text-white font-sans overflow-hidden relative">
+    <div className="flex h-screen w-full bg-[#0E1117] text-white font-sans overflow-hidden relative overscroll-none sm:overscroll-auto">
       {/* Toast Notification */}
       {toastMessage && (
           <div className={`absolute top-6 right-6 px-6 py-4 rounded-xl shadow-2xl border flex items-center gap-3 z-50 transform transition-all animate-bounce ${toastMessage.isError ? 'bg-red-500/10 border-red-500 text-red-500' : 'bg-emerald-500/10 border-emerald-500 text-emerald-400'}`}>
@@ -98,8 +117,8 @@ export default function Dashboard() {
           </div>
       )}
       
-      {/* Sidebar: Message Feed */}
-      <aside className="w-80 border-r border-[#2D333B] flex flex-col bg-[#161B22]">
+      {/* Sidebar: Message Feed (Hidden on mobile if a message is selected) */}
+      <aside className={`w-full md:w-80 border-r border-[#2D333B] flex-col bg-[#161B22] ${selectedMessage ? 'hidden md:flex' : 'flex'}`}>
         <div className="p-4 border-b border-[#2D333B] flex justify-between items-center bg-gradient-to-r from-[#161B22] to-[#21262d]">
           <h1 className="font-bold text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400">
             Unified Inbox
@@ -159,13 +178,21 @@ export default function Dashboard() {
         </div>
       </aside>
 
-      {/* Main Content Area: Message Details & Reply Box */}
-      <main className="flex-1 flex flex-col bg-[#0D1117]">
+      {/* Main Content Area: Message Details & Reply Box (Hidden on mobile if NO message is selected) */}
+      <main className={`flex-1 flex-col bg-[#0D1117] ${!selectedMessage ? 'hidden md:flex' : 'flex'}`}>
         {selectedMessage ? (
           <>
-            <header className="p-6 border-b border-[#2D333B] bg-[#161B22] flex justify-between items-center shadow-sm">
-                <div>
-                   <h2 className="text-xl font-bold tracking-tight">{selectedMessage.sender}</h2>
+            <header className="p-4 md:p-6 border-b border-[#2D333B] bg-[#161B22] flex justify-between items-center shadow-sm">
+                <div className="flex items-center gap-3">
+                   {/* Mobile Back Button */}
+                   <button 
+                     onClick={() => setSelectedMessage(null)}
+                     className="md:hidden bg-white/10 hover:bg-white/20 p-2 rounded-xl transition-all"
+                   >
+                     &larr;
+                   </button>
+                   <div>
+                       <h2 className="text-xl md:text-2xl font-bold tracking-tight truncate max-w-[150px] md:max-w-none">{selectedMessage.sender}</h2>
                    <div className="flex items-center gap-3 mt-2 text-xs text-gray-400 font-medium">
                      <span className="flex items-center gap-1 uppercase tracking-wider text-white px-2 py-0.5 rounded bg-white/5">
                         <MonitorSmartphone className="h-3 w-3" /> {selectedMessage.platform}
@@ -174,7 +201,7 @@ export default function Dashboard() {
                      {selectedMessage.groupName && <span className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> {selectedMessage.groupName}</span>}
                    </div>
                 </div>
-                <div className="px-3 py-1.5 rounded-lg bg-[#21262D] border border-[#30363D] text-xs font-semibold uppercase tracking-wider flex items-center gap-1 shadow-sm">
+                <div className="hidden md:flex px-3 py-1.5 rounded-lg bg-[#21262D] border border-[#30363D] text-xs font-semibold uppercase tracking-wider items-center gap-1 shadow-sm">
                    {selectedMessage.type === 'dm' ? <MessageSquare className="h-3.5 w-3.5 text-orange-400"/> : <AtSign className="h-3.5 w-3.5 text-blue-400"/>}
                    {selectedMessage.type}
                 </div>
