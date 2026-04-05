@@ -21,6 +21,12 @@ const initWhatsApp = () => {
         console.log('🚨 SCAN THIS QR CODE WITH YOUR WHATSAPP APP 🚨');
         console.log('==================================================\n');
         qrcode.generate(qr, { small: true });
+        
+        console.log('\n==================================================');
+        console.log('IF YOUR CAMERA CANNOT SCAN THE BOXES ABOVE:');
+        console.log('Click the link below to open a perfect picture of the QR code in your web browser!');
+        console.log('https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=' + encodeURIComponent(qr));
+        console.log('==================================================\n');
     });
 
     client.on('ready', () => {
